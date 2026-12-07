@@ -53,6 +53,35 @@ app.patch("/destinations/:id", async (req, res) => {
   res.status(200).json(result);
 });
 
+app.delete("/destinations/:id", async (req, res) => {
+  const id = req.params.id;
+  const result = await destinationsCollection.deleteOne({
+    _id: new ObjectId(id),
+  });
+  res.json(result);
+});
+
+app.post("/destinations", async (req, res) => {
+  try {
+    const newDestination = req.body;
+
+    const result = await destinationsCollection.insertOne(newDestination);
+
+    res.status(201).send({
+      acknowledged: result.acknowledged,
+      insertedId: result.insertedId,
+      message: "Destination added successfully!",
+    });
+  } catch (error) {
+    console.error("Error adding destination:", error);
+
+    res.status(500).send({
+      success: false,
+      message: "Failed to add destination.",
+    });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Server is Running on PORT ${PORT}`);
 });
