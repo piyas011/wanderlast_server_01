@@ -23,9 +23,10 @@ export async function connectToMongoDB() {
 const connectedClient = await connectToMongoDB();
 const database = connectedClient.db("wander_lust_04");
 const destinationsCollection = database.collection("destinations");
+const bookingsCollection = database.collection("bookings");
 
 app.get("/", (req, res) => {
-  res.send({ massage: `Server is Running On PORT ${PORT}` });
+  res.send({ message: `Server is Running On PORT ${PORT}` });
 });
 
 app.get("/destinations", async (req, res) => {
@@ -80,6 +81,31 @@ app.post("/destinations", async (req, res) => {
       message: "Failed to add destination.",
     });
   }
+});
+
+app.post("/booking", async (req, res) => {
+  try {
+    const newBooking = req.body;
+    const result = await bookingsCollection.insertOne(newBooking);
+    res.status(201).send({
+      acknowledged: result.acknowledged,
+      insertedId: result.insertedId,
+      message: "Booking added successfully!",
+    });
+  } catch (error) {
+    console.error("Error adding booking:", error);
+    res.status(500).send({
+      success: false,
+      message: "Failed to add booking.",
+    });
+  }
+});
+
+app.get("/bookings/:userId", async (req, res) => {
+  const userId = req.params.userId;
+  const cursor = bookingsCollection.find({ userId: userId });
+  const bookingData = await cursor.toArray();
+  res.send(bookingData);
 });
 
 app.listen(PORT, () => {
