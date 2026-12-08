@@ -108,6 +108,13 @@ app.get("/bookings/:userId", async (req, res) => {
   res.send(bookingData);
 });
 
+app.delete("/my-booking/:id", async (req, res) => {
+  const id = req.params.id;
+  const result = await bookingsCollection.deleteOne({ "destination._id": id });
+  res.send(result);
+  console.log(id);
+});
+
 app.listen(PORT, () => {
   console.log(`Server is Running on PORT ${PORT}`);
 });
