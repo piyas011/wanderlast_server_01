@@ -25,6 +25,15 @@ const database = connectedClient.db("wander_lust_04");
 const destinationsCollection = database.collection("destinations");
 const bookingsCollection = database.collection("bookings");
 
+const verifyApi = (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  console.log(authHeader);
+
+  if (authHeader !== "user logged in") {
+    return res.status(401).send({ msg: "Unauthorized" });
+  } else next();
+};
+
 app.get("/", (req, res) => {
   res.send({ message: `Server is Running On PORT ${PORT}` });
 });
@@ -35,7 +44,7 @@ app.get("/destinations", async (req, res) => {
   res.send(destinations);
 });
 
-app.get("/destinations/:id", async (req, res) => {
+app.get("/destinations/:id", verifyApi, async (req, res) => {
   const id = req.params.id;
   const result = await destinationsCollection.findOne({
     _id: new ObjectId(id),
