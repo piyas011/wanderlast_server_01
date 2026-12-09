@@ -158,3 +158,5 @@ app.delete("/my-booking/:id", async (req, res) => {
 app.listen(PORT, () => {
   console.log(`Server is Running on PORT ${PORT}`);
 });
+
+export default app;
