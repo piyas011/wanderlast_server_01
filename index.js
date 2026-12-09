@@ -2,6 +2,7 @@ import express from "express";
 import { MongoClient, ObjectId } from "mongodb";
 import cors from "cors";
 import "dotenv/config";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -25,13 +26,43 @@ const database = connectedClient.db("wander_lust_04");
 const destinationsCollection = database.collection("destinations");
 const bookingsCollection = database.collection("bookings");
 
-const verifyApi = (req, res, next) => {
+const verifyToken = async (req, res, next) => {
   const authHeader = req.headers.authorization;
-  console.log(authHeader);
 
-  if (authHeader !== "user logged in") {
-    return res.status(401).send({ msg: "Unauthorized" });
-  } else next();
+  if (!authHeader) {
+    return res.status(401).send({
+      msg: "Unauthorized",
+    });
+  }
+
+  const token = authHeader.split(" ")[1];
+
+  if (!token) {
+    return res.status(401).send({
+      msg: "Unauthorized",
+    });
+  }
+
+  const JWKS = createRemoteJWKSet(
+    new URL(`${process.env.CLIENT_URL}/api/auth/jwks`),
+  );
+
+  try {
+    const { payload } = await jwtVerify(token, JWKS);
+
+    // Verified user information
+    req.user = payload;
+
+    console.log("Verified Payload:", payload);
+
+    return next();
+  } catch (error) {
+    console.error("Token verification failed:", error);
+
+    return res.status(401).send({
+      msg: "Invalid or expired token",
+    });
+  }
 };
 
 app.get("/", (req, res) => {
@@ -44,7 +75,7 @@ app.get("/destinations", async (req, res) => {
   res.send(destinations);
 });
 
-app.get("/destinations/:id", verifyApi, async (req, res) => {
+app.get("/destinations/:id", verifyToken, async (req, res) => {
   const id = req.params.id;
   const result = await destinationsCollection.findOne({
     _id: new ObjectId(id),
@@ -71,7 +102,7 @@ app.delete("/destinations/:id", async (req, res) => {
   res.json(result);
 });
 
-app.post("/destinations", async (req, res) => {
+app.post("/destinations", verifyToken, async (req, res) => {
   try {
     const newDestination = req.body;
 
