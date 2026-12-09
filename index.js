@@ -69,7 +69,7 @@ app.get("/", (req, res) => {
   res.send({ message: `Server is Running On PORT ${PORT}` });
 });
 
-app.get("/destinations", verifyToken, async (req, res) => {
+app.get("/destinations", async (req, res) => {
   const cursor = destinationsCollection.find({});
   const destinations = await cursor.toArray();
   res.send(destinations);
